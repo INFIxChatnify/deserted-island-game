@@ -471,7 +471,7 @@ function makeChest(x, z, big) {
 })();
 
 // populate main island
-const palmSpots = [[-20, -8], [-24, 4], [-18, 14], [-10, -22], [4, -25], [16, -20], [23, -8], [22, 8], [14, 20], [-4, 24], [8, 8], [-8, 6], [-2, -12], [12, -4], [-14, -16], [18, 15], [-22, -2]];
+const palmSpots = [[-20, -8], [-24, 4], [-18, 14], [-10, -22], [4, -25], [16, -20], [23, -8], [22, 8], [14, 20], [-4, 24], [-26, 12], [-8, 6], [-2, -12], [12, -4], [-14, -16], [18, 15], [-22, -2]];
 palmSpots.forEach((p, i) => makePalm(p[0] + rr(-1, 1), p[1] + rr(-1, 1), rr(0.9, 1.2)));
 [[-6, -4, 1.3], [10, 2, 1.0], [-12, 10, 1.1], [3, 16, 0.9], [17, -14, 1.2], [-16, -3, 0.8], [6, -16, 1.0], [-3, 12, 1.1], [20, 1, 0.9]].forEach(p => makeRock(p[0], p[1], p[2]));
 [[-10, -10], [6, 12], [15, 4], [-18, 8], [2, -6], [11, -10], [-5, 18], [-14, 17]].forEach(p => makeBush(p[0], p[1]));
@@ -610,41 +610,102 @@ function buildHut() {
 }
 let towerGroup = null;
 const TOWER = { x: 8, z: -8 };
+const TWR = { H: 11, half: 3.3, baseY: 0, deckY: 0, ladderX: 8, ladderZ: -8 + 3.3 + 0.42, built: false };
+const climb = { active: false, dir: 1, t: 0, dur: 2.6, fromY: 0 };
 function buildTower() {
   const g = new THREE.Group(); const y = terrainHeight(TOWER.x, TOWER.z); g.position.set(TOWER.x, y, TOWER.z); scene.add(g);
+  TWR.baseY = y; TWR.deckY = y + TWR.H + 0.15; TWR.ladderX = TOWER.x; TWR.ladderZ = TOWER.z + TWR.half + 0.42; TWR.built = true;
   const wm = M(0xa56a36), wm2 = M(0x8a5528);
-  const H = 11, base = 2.4, topS = 1.6;
+  const H = TWR.H, base = 3.0, topS = 2.6;
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-    const leg = mesh(new THREE.CylinderGeometry(0.18, 0.24, H, 6), wm, sx * (base + topS) / 4, H / 2, sz * (base + topS) / 4, g);
-    leg.rotation.z = -sx * 0.036; leg.rotation.x = sz * 0.036;
+    const leg = mesh(new THREE.CylinderGeometry(0.2, 0.28, H, 6), wm, sx * (base + topS) / 4, H / 2, sz * (base + topS) / 4, g);
+    leg.rotation.z = -sx * 0.018; leg.rotation.x = sz * 0.018;
   }
   for (let i = 1; i <= 4; i++) {
-    const yy = i * H / 5; const s = lerp(base, topS, yy / H) / 2 + 0.2;
-    for (const [ax, az, rx] of [[0, s, 0], [0, -s, 0], [s, 0, 1], [-s, 0, 1]]) {
-      const b = mesh(new THREE.BoxGeometry(rx ? 0.14 : s * 2, 0.14, rx ? s * 2 : 0.14), wm2, ax, yy, az, g);
+    const yy = i * H / 5; const s2 = lerp(base, topS, yy / H) / 2 + 0.2;
+    for (const [ax, az, rx] of [[0, s2, 0], [0, -s2, 0], [s2, 0, 1], [-s2, 0, 1]]) {
+      mesh(new THREE.BoxGeometry(rx ? 0.14 : s2 * 2, 0.14, rx ? s2 * 2 : 0.14), wm2, ax, yy, az, g);
     }
-    // diagonal braces
-    const br = mesh(new THREE.BoxGeometry(0.1, s * 2.6, 0.1), wm2, 0, yy - H / 10, s, g); br.rotation.z = 0.7;
+    const br = mesh(new THREE.BoxGeometry(0.1, s2 * 2.6, 0.1), wm2, 0, yy - H / 10, -s2, g); br.rotation.z = 0.7;
+    const br2 = mesh(new THREE.BoxGeometry(0.1, s2 * 2.6, 0.1), wm2, s2, yy - H / 10, 0, g); br2.rotation.x = 0.7;
   }
-  // ladder
-  for (let i = 0; i < 14; i++) mesh(new THREE.BoxGeometry(1.0, 0.08, 0.08), M(0xd2a066), 0, 0.6 + i * 0.75, base / 2 + 0.25 - i * 0.028, g);
-  mesh(new THREE.CylinderGeometry(0.06, 0.06, H, 5), M(0xd2a066), -0.5, H / 2, base / 2 + 0.25, g);
-  mesh(new THREE.CylinderGeometry(0.06, 0.06, H, 5), M(0xd2a066), 0.5, H / 2, base / 2 + 0.25, g);
-  // platform
-  mesh(new THREE.BoxGeometry(4.2, 0.25, 4.2), M(0xc48a45), 0, H, 0, g);
-  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.2, 5), wm, sx * 2, H + 0.7, sz * 2, g);
-  for (const [ax, az, rx] of [[0, 2, 0], [0, -2, 0], [2, 0, 1], [-2, 0, 1]]) mesh(new THREE.BoxGeometry(rx ? 0.1 : 4.2, 0.1, rx ? 4.2 : 0.1), wm, ax, H + 1.2, az, g);
-  // fire bowl
-  mesh(new THREE.CylinderGeometry(1.1, 0.7, 0.6, 10), M(0x555a60), 0, H + 0.45, 0, g);
-  makeFlame(g, 0, H + 0.7, 0, 2.4);
+  // BIG bright ladder on the front (+z) side, ground -> deck
+  const ladZ = TWR.half + 0.42;
+  const railM = M(0xffc21a, { emissive: 0x5a3a00 }), rungM = M(0xffe066, { emissive: 0x4a3800 });
+  const ladTop = TWR.H + 1.3;
+  for (const sx of [-0.62, 0.62]) {
+    mesh(new THREE.BoxGeometry(0.2, ladTop, 0.2), railM, sx, ladTop / 2, ladZ, g);
+    mesh(new THREE.SphereGeometry(0.2, 8, 6), M(0xff4d6d, { emissive: 0x550011 }), sx, ladTop + 0.1, ladZ, g);
+  }
+  for (let yy = 0.45; yy < TWR.H + 0.2; yy += 0.55) mesh(new THREE.BoxGeometry(1.3, 0.14, 0.16), rungM, 0, yy, ladZ + 0.02, g);
+  // little sign at the ladder base
+  {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96; const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#ff4d6d'; ctx.fillRect(0, 0, 256, 96); ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, 248, 88);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 44px "Noto Sans Thai", Arial'; ctx.fillText('🪜 ปีนขึ้น!', 128, 50);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.72), new THREE.MeshBasicMaterial({ map: tex }));
+    sg.position.set(1.75, 2.0, ladZ + 0.12); g.add(sg);
+    mesh(new THREE.BoxGeometry(0.12, 2.0, 0.12), wm2, 1.75, 1.0, ladZ + 0.05, g);
+  }
+  // wide top deck with planks
+  const D = TWR.half * 2;
+  mesh(new THREE.BoxGeometry(D, 0.3, D), M(0xc48a45), 0, H, 0, g);
+  for (let i = -3; i <= 3; i++) mesh(new THREE.BoxGeometry(D + 0.02, 0.04, 0.08), M(0x9c6a30), 0, H + 0.16, i * 0.9, g);
+  // railings (with a gap at the ladder on the front side)
+  const rh = 1.25, hp = TWR.half - 0.08;
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) mesh(new THREE.BoxGeometry(0.22, rh + 0.2, 0.22), wm, sx * hp, H + 0.15 + rh / 2, sz * hp, g);
+  for (const t of [-0.5, 0, 0.5]) {
+    mesh(new THREE.BoxGeometry(0.18, rh, 0.18), wm, t * D, H + 0.15 + rh / 2, -hp, g);
+    mesh(new THREE.BoxGeometry(0.18, rh, 0.18), wm, -hp, H + 0.15 + rh / 2, t * D, g);
+    mesh(new THREE.BoxGeometry(0.18, rh, 0.18), wm, hp, H + 0.15 + rh / 2, t * D, g);
+  }
+  for (const yy of [rh * 0.55, rh + 0.1]) {
+    mesh(new THREE.BoxGeometry(D, 0.16, 0.16), M(0xffc21a), 0, H + 0.15 + yy, -hp, g);
+    mesh(new THREE.BoxGeometry(0.16, 0.16, D), M(0xffc21a), -hp, H + 0.15 + yy, 0, g);
+    mesh(new THREE.BoxGeometry(0.16, 0.16, D), M(0xffc21a), hp, H + 0.15 + yy, 0, g);
+    // front rail: two pieces leaving a gap for the ladder
+    const seg = TWR.half - 0.85;
+    for (const sx of [-1, 1]) mesh(new THREE.BoxGeometry(seg, 0.16, 0.16), M(0xffc21a), sx * (0.85 + seg / 2), H + 0.15 + yy, hp, g);
+  }
+  for (const sx of [-0.85, 0.85]) mesh(new THREE.BoxGeometry(0.18, rh, 0.18), wm, sx, H + 0.15 + rh / 2, hp, g);
+  // glowing signal brazier in the back-left corner (keeps the deck open for walking)
+  mesh(new THREE.CylinderGeometry(0.75, 0.45, 0.55, 10), M(0x555a60), -2.1, H + 0.42, -2.1, g);
+  mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.3, 6), M(0x555a60), -2.1, H + 0.15, -2.1, g);
+  makeFlame(g, -2.1, H + 0.65, -2.1, 1.7);
   // flag
-  mesh(new THREE.CylinderGeometry(0.07, 0.07, 3, 5), wm2, 1.8, H + 1.6, -1.8, g);
-  mesh(new THREE.BoxGeometry(1.4, 0.8, 0.05), M(0xff3b3b), 2.5, H + 2.6, -1.8, g);
-  addCollider(TOWER.x, TOWER.z, 1.9);
+  mesh(new THREE.CylinderGeometry(0.07, 0.07, 3, 5), wm2, 2.6, H + 1.6, -2.6, g);
+  mesh(new THREE.BoxGeometry(1.4, 0.8, 0.05), M(0xff3b3b), 3.3, H + 2.6, -2.6, g);
+  // colliders: block walking through the tower body from the ground, ladder front stays reachable
+  towerColliders.length = 0;
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) towerColliders.push(addCollider(TOWER.x + sx * 1.4, TOWER.z + sz * 1.4, 1.1));
   towerGroup = g;
 }
+const towerColliders = [];
+function onTowerDeck(x, z) { return TWR.built && Math.abs(x - TOWER.x) <= TWR.half + 0.05 && Math.abs(z - TOWER.z) <= TWR.half + 0.05; }
+function nearLadderBase() { return TWR.built && !player.onTower && !climb.active && player.z > TWR.ladderZ - 0.6 && Math.hypot(player.x - TWR.ladderX, player.z - TWR.ladderZ) < 3.4; }
+function nearLadderTop() { return TWR.built && player.onTower && !climb.active && Math.hypot(player.x - TWR.ladderX, player.z - (TOWER.z + TWR.half)) < 2.0; }
+function startClimb(dir) {
+  if (climb.active || !TWR.built) return;
+  climb.active = true; climb.dir = dir; climb.t = 0;
+  climb.fromY = player.y;
+  player.x = TWR.ladderX; player.z = TWR.ladderZ + 0.25;
+  player.vy = 0; player.onGround = false;
+  player.heading = Math.PI; // face the ladder (-z)
+  sfx.climb();
+}
+function launchFireworks() {
+  const bx = TOWER.x - 2.1, bz = TOWER.z - 2.1;
+  let n = 0;
+  const iv = setInterval(() => {
+    firework(TOWER.x + rr(-9, 9), TWR.deckY + rr(7, 13), TOWER.z + rr(-9, 9));
+    sfx.firework();
+    if (++n >= 5) clearInterval(iv);
+  }, 380);
+  burst(bx, TWR.deckY + 1.5, bz, [0xff3b3b, 0xffd43b, 0x51cf66, 0x4dabf7], 20, 4);
+  toast('🎆 พลุ! FIREWORKS!', 1200);
+}
 
-// ---------- raft ----------
 const raft = { built: false, group: null, x: DOCK.x1 + 1.2, z: 3.9, heading: 0, boarded: false };
 function buildRaft() {
   const g = new THREE.Group(); scene.add(g);
@@ -652,13 +713,13 @@ function buildRaft() {
   for (let i = 0; i < 7; i++) { const log = mesh(new THREE.CylinderGeometry(0.26, 0.26, 4.2, 8), i % 2 ? lm : lm2, 0, 0, -1.5 + i * 0.5, g); log.rotation.z = Math.PI / 2; }
   for (const xx of [-1.2, 1.2]) mesh(new THREE.BoxGeometry(0.3, 0.16, 3.6), M(0x7a4a22), xx, 0.3, 0, g);
   // mast & sail
-  mesh(new THREE.CylinderGeometry(0.1, 0.12, 4.6, 6), M(0x7a4a22), 0, 2.3, 0, g);
+  mesh(new THREE.CylinderGeometry(0.1, 0.12, 4.6, 6), M(0x7a4a22), 0, 2.3, -1.35, g);
   const sailShape = new THREE.Shape(); sailShape.moveTo(0, 0); sailShape.lineTo(1.9, 0.3); sailShape.quadraticCurveTo(1.4, 1.8, 0, 3.4); sailShape.closePath();
   const sail = new THREE.Mesh(new THREE.ShapeGeometry(sailShape), new THREE.MeshLambertMaterial({ color: 0xfffaf0, side: THREE.DoubleSide }));
-  sail.position.set(0.1, 0.9, 0.05); sail.rotation.y = Math.PI / 2; sail.castShadow = true; g.add(sail);
+  sail.position.set(0.1, 0.9, -1.3); sail.rotation.y = Math.PI / 2; sail.castShadow = true; g.add(sail);
   const sail2 = new THREE.Mesh(new THREE.ShapeGeometry(sailShape), new THREE.MeshLambertMaterial({ color: 0xff6b6b, side: THREE.DoubleSide }));
-  sail2.position.set(-0.1, 0.9, 0.05); sail2.rotation.y = -Math.PI / 2; sail2.scale.x = 0.7; g.add(sail2);
-  mesh(new THREE.BoxGeometry(0.6, 0.4, 0.05), M(0xffd43b), 0, 4.5, 0.3, g);
+  sail2.position.set(-0.1, 0.9, -1.3); sail2.rotation.y = -Math.PI / 2; sail2.scale.x = 0.7; g.add(sail2);
+  mesh(new THREE.BoxGeometry(0.6, 0.4, 0.05), M(0xffd43b), 0, 4.5, -1.05, g);
   raft.group = g; raft.built = true;
   raft.x = DOCK.x1 + 1.2; raft.z = 3.9;
   g.position.set(raft.x, 0.1, raft.z);
@@ -813,6 +874,7 @@ const sfx = {
   nope: () => tone(220, 0.2, 'sawtooth', 0.1, -80),
   firework: () => { noise(0.5, 0.4, 400); [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.3, 'triangle', 0.15, 0, i * 0.1)); },
   click: () => tone(660, 0.07, 'triangle', 0.15, 100),
+  climb: () => { [330, 392, 440, 523].forEach((f, i) => tone(f, 0.12, 'triangle', 0.12, 0, i * 0.1)); },
 };
 
 // ---------- game state ----------
@@ -955,7 +1017,9 @@ document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.prev
 
 // ---------- actions ----------
 function jump() {
-  if (!started || raft.boarded) return;
+  if (!started || raft.boarded || climb.active) return;
+  if (nearLadderBase()) { startClimb(1); return; }
+  if (nearLadderTop()) { startClimb(-1); return; }
   if (player.onGround) { player.vy = 8.2; player.onGround = false; sfx.jump(); }
 }
 function eatCoconut() {
@@ -970,6 +1034,8 @@ function nearestTarget() {
   let best = null;
   const px = raft.boarded ? raft.x : player.x, pz = raft.boarded ? raft.z : player.z;
   if (raft.boarded) return { kind: 'leave', d: 0 };
+  if (player.onTower) return { kind: 'fireworks', d: 0 };
+  if (nearLadderBase()) return { kind: 'climb', d: 0 };
   if (raft.built) {
     const d = Math.hypot(raft.x - px, raft.z - pz);
     if (d < 7.5 || (nearDock(px, pz) && d < 11)) best = { kind: 'board', d };
@@ -987,6 +1053,8 @@ function doAction() {
     toast('เดินเข้าไปใกล้ต้นไม้ หิน หรือหีบ 🌴\nWalk close to a tree, rock or chest'); sfx.pop(); return;
   }
   if (t.kind === 'board' || t.kind === 'leave') { toggleRaft(); return; }
+  if (t.kind === 'climb') { startClimb(1); return; }
+  if (t.kind === 'fireworks') { launchFireworks(); return; }
   if (t.kind === 'chest') {
     const c = t.obj; c.open = true;
     c.lid.rotation.x = -1.9;
@@ -1056,9 +1124,9 @@ function updateRaftBtn() {
 }
 
 // ---------- movement helpers ----------
-function groundAt(x, z) { const h = terrainHeight(x, z); return onDock(x, z) ? Math.max(h, DOCK.top) : h; }
+function groundAt(x, z) { if (player.onTower && onTowerDeck(x, z)) return TWR.deckY; const h = terrainHeight(x, z); return onDock(x, z) ? Math.max(h, DOCK.top) : h; }
 function blocked(x, z, r) {
-  for (const c of colliders) if (c.on && Math.hypot(c.x - x, c.z - z) < c.r + r) return true;
+  for (const c of colliders) { if (player.onTower && towerColliders.includes(c)) continue; if (c.on && Math.hypot(c.x - x, c.z - z) < c.r + r) return true; }
   return false;
 }
 function raftBlocked(x, z) {
@@ -1075,6 +1143,40 @@ function resolveMove(px, pz, nx, nz, r, isRaft) {
   if (!test(nx, pz)) return [nx, pz];
   if (!test(px, nz)) return [px, nz];
   return [px, pz];
+}
+
+// ---------- camera occlusion: fade big objects (palm leaves etc.) between camera and player ----------
+const occluders = [];
+scene.traverse((o) => {
+  if (!o.isMesh) return;
+  let p = o, isChar = false; while (p) { if (p === char) isChar = true; p = p.parent; }
+  if (isChar) return;
+  if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+  const r = o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z);
+  if (r > 1.1 && o.material && !Array.isArray(o.material) && !o.material.isShaderMaterial && o.material.opacity === 1 && o !== water) {
+    o.material = o.material.clone();
+    const wp = new THREE.Vector3();
+    occluders.push({ o, r, wp, localC: o.geometry.boundingSphere.center.clone(), ws: new THREE.Vector3(), faded: false, origTransparent: o.material.transparent, origOpacity: o.material.opacity });
+  }
+});
+const _ray = new THREE.Ray(), _hit = new THREE.Vector3(), _dir = new THREE.Vector3();
+function updateOccluders() {
+  _dir.copy(camTarget).sub(camera.position); const len = _dir.length(); _dir.normalize();
+  _ray.set(camera.position, _dir);
+  for (const c of occluders) {
+    c.o.updateWorldMatrix(true, false);
+    c.wp.copy(c.localC).applyMatrix4(c.o.matrixWorld);
+    c.o.getWorldScale(c.ws);
+    const wr = c.o.geometry.boundingSphere.radius * Math.max(c.ws.x, c.ws.y, c.ws.z);
+    const cp = _ray.closestPointToPoint(c.wp, _hit);
+    const along = _hit.distanceTo(camera.position);
+    const d = _hit.distanceTo(c.wp);
+    const between = along > 0.2 && along < len - 0.6;
+    const block = between && d < wr * 0.9 + 0.3;
+    const m = c.o.material;
+    if (block) { if (!c.faded) { c.faded = true; m.transparent = true; } m.opacity = Math.max(0.18, m.opacity - 0.12); }
+    else if (c.faded) { m.opacity = Math.min(1, m.opacity + 0.08); if (m.opacity >= 0.999) { m.opacity = c.origOpacity; m.transparent = c.origTransparent; c.faded = false; } }
+  }
 }
 
 // ---------- main loop ----------
@@ -1094,12 +1196,15 @@ function updateActionButton() {
     else if (t.kind === 'palm') { th = 'ตัด'; en = 'CHOP'; }
     else if (t.kind === 'board') { th = 'ขึ้นแพ'; en = 'BOARD'; }
     else if (t.kind === 'leave') { th = 'ลงแพ'; en = 'LEAVE'; }
+    else if (t.kind === 'climb') { th = '🪜 ปีนขึ้น'; en = 'CLIMB'; }
+    else if (t.kind === 'fireworks') { th = '🎆 จุดพลุ'; en = 'FIREWORKS'; }
     else if (t.kind === 'crystal') { th = 'เก็บ'; en = 'COLLECT'; }
   } else if (res.coconut > 0) { th = '🥥 กิน'; en = 'EAT'; }
   if ($('actTh').textContent !== th) { $('actTh').textContent = th; $('actEn').textContent = en; }
   btn.classList.toggle('hot', hot);
   // marker
   if (t && t.obj) { marker.visible = true; const o = t.obj; const base = o.group ? o.group.position.y : o.mesh.position.y; const top = t.kind === 'palm' ? base + 6.2 : t.kind === 'chest' ? base + 2.6 : base + 2.4; marker.position.set(o.x, top + Math.sin(time * 4) * 0.25, o.z); }
+  else if (t && t.kind === 'climb') { marker.visible = true; marker.position.set(TWR.ladderX, TWR.baseY + 3.2 + Math.sin(time * 4) * 0.25, TWR.ladderZ + 0.3); }
   else if (t && t.kind === 'board') { marker.visible = true; marker.position.set(raft.x, 4.8 + Math.sin(time * 4) * 0.25, raft.z); }
   else marker.visible = false;
 }
@@ -1124,7 +1229,30 @@ function update(dt) {
     const l = Math.hypot(mx, mz); mx /= l; mz /= l;
   }
 
-  if (raft.boarded) {
+  if (climb.active) {
+    climb.t += dt;
+    const u = Math.min(1, climb.t / climb.dur);
+    const e = u * u * (3 - 2 * u);
+    const gy = terrainHeight(TWR.ladderX, TWR.ladderZ + 1.2);
+    if (climb.dir > 0) player.y = lerp(climb.fromY, TWR.deckY, e);
+    else player.y = lerp(climb.fromY, gy, e);
+    if (climb.dir > 0) { player.x = TWR.ladderX; player.z = TWR.ladderZ + 0.25; }
+    player.heading = Math.PI;
+    if (u >= 1) {
+      climb.active = false;
+      if (climb.dir > 0) { player.onTower = true; player.x = TWR.ladderX; player.z = TOWER.z + TWR.half - 1.1; player.y = TWR.deckY; toast('🔭 ขึ้นถึงยอดหอคอยแล้ว! กด 🎆 จุดพลุ\nTop of the tower! Tap FIREWORKS', 2200); }
+      else { player.onTower = false; player.x = TWR.ladderX; player.z = TWR.ladderZ + 1.3; player.y = gy; }
+      player.onGround = true; player.vy = 0;
+      sfx.pop();
+    }
+    char.position.set(player.x, player.y, player.z);
+    char.rotation.y = player.heading; char.rotation.x = 0;
+    const cp = climb.t * 9;
+    armL.rotation.x = -2.6 + Math.sin(cp) * 0.5; armR.rotation.x = -2.6 - Math.sin(cp) * 0.5;
+    legL.rotation.x = Math.sin(cp) * 0.6; legR.rotation.x = -Math.sin(cp) * 0.6;
+    if (climb.dir < 0) char.rotation.y = 0; // facing outward while going down
+    shadowBlob.visible = false;
+  } else if (raft.boarded) {
     const sp = 9.5;
     if (mx || mz) {
       const nx = raft.x + mx * sp * dt, nz = raft.z + mz * sp * dt;
@@ -1136,7 +1264,7 @@ function update(dt) {
     }
     raft.group.position.set(raft.x, 0.12 + Math.sin(time * 2) * 0.08, raft.z);
     raft.group.rotation.set(Math.sin(time * 1.7) * 0.03, raft.heading, Math.cos(time * 1.3) * 0.04);
-    player.x = raft.x; player.z = raft.z; player.y = raft.group.position.y + 0.3;
+    player.x = raft.x + Math.sin(raft.heading) * 0.9; player.z = raft.z + Math.cos(raft.heading) * 0.9; player.y = raft.group.position.y + 0.3;
     char.position.set(player.x, player.y, player.z);
     char.rotation.y = raft.heading; char.rotation.x = 0;
     player.walkPhase += dt * 2;
@@ -1148,9 +1276,22 @@ function update(dt) {
     player.swimming = inWater;
     let sp = inWater ? 3.2 : 7.2;
     if (player.boost > 0) sp *= 1.6;
-    if (mx || mz) {
+    if ((mx || mz) && fwd > 0 && nearLadderBase()) { startClimb(1); }
+    if (player.onTower && !climb.active && (mx || mz)) {
+      // walking into the ladder gap at the front edge -> climb down
+      const frontEdge = TOWER.z + TWR.half - 0.75;
+      if (player.z > frontEdge - 0.3 && Math.abs(player.x - TWR.ladderX) < 0.95 && mz > 0.3) { startClimb(-1); }
+    }
+    if (!climb.active && mx || !climb.active && mz) {
       const nx = player.x + mx * sp * dt, nz = player.z + mz * sp * dt;
-      const [rx, rz] = resolveMove(player.x, player.z, nx, nz, 0.45, false);
+      let [rx, rz] = resolveMove(player.x, player.z, nx, nz, 0.45, false);
+      if (player.onTower) {
+        const lim = TWR.half - 0.45;
+        rx = clamp(rx, TOWER.x - lim, TOWER.x + lim);
+        rz = clamp(rz, TOWER.z - lim, TOWER.z + lim);
+        // brazier in back-left corner
+        if (Math.hypot(rx - (TOWER.x - 2.1), rz - (TOWER.z - 2.1)) < 1.0) { rx = player.x; rz = player.z; }
+      }
       // don't allow walking up too-steep? fine
       player.x = rx; player.z = rz;
       const target = Math.atan2(mx, mz);
@@ -1289,6 +1430,7 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   update(dt);
+  updateOccluders();
   renderer.render(scene, camera);
 }
 animate();
@@ -1300,14 +1442,17 @@ window.addEventListener('resize', () => {
 
 // debug/testing API
 window.__island = {
-  state: () => ({ res: { ...res }, built: { ...built }, player: { x: player.x, y: player.y, z: player.z, swimming: player.swimming }, raft: { built: raft.built, boarded: raft.boarded, x: raft.x, z: raft.z }, started }),
-  teleport: (x, z) => { player.x = x; player.z = z; player.y = groundAt(x, z); camInit = false; },
+  state: () => ({ res: { ...res }, built: { ...built }, player: { x: player.x, y: player.y, z: player.z, swimming: player.swimming, onTower: !!player.onTower, climbing: climb.active }, tower: { built: TWR.built, deckY: TWR.deckY, ladderX: TWR.ladderX, ladderZ: TWR.ladderZ }, raft: { built: raft.built, boarded: raft.boarded, x: raft.x, z: raft.z }, started }),
+  teleport: (x, z) => { player.onTower = false; climb.active = false; player.x = x; player.z = z; player.y = groundAt(x, z); camInit = false; },
   give: (k, n) => { res[k] += n; updateHUD(); },
   nodes: () => nodes.map(n => ({ type: n.type, x: n.x, z: n.z, ready: n.ready })),
   chests: () => chests.map(c => ({ x: c.x, z: c.z, open: c.open })),
   target: () => nearestTarget(),
   action: doAction, build: tryBuild, raft: toggleRaft,
   setCam: (yaw) => { camYaw = yaw; },
+  scene: () => scene,
+  occ: () => ({ n: occluders.length, faded: occluders.filter(c => c.faded).map(c => [c.o.geometry.type, +c.r.toFixed(1), c.wp.toArray().map(v=>+v.toFixed(1)), +c.o.material.opacity.toFixed(2)]), cam: camera.position.toArray().map(v=>+v.toFixed(1)), tgt: camTarget.toArray().map(v=>+v.toFixed(1)) }),
+  teleportOnDeck: (x, z) => { player.x = x; player.z = z; player.onTower = true; player.y = TWR.deckY; },
 };
 updateHUD();
 })();
